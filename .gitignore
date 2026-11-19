@@ -6,3 +6,6 @@ out
 .vercel
 *.log
 .DS_Store
+
+# Source archives
+*.zip
