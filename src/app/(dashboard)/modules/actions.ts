@@ -13,9 +13,13 @@ async function context() {
   const supabase = await createClient();
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) throw new Error('Your session has expired. Sign in again.');
-  const { data: profile, error } = await supabase.from('user_profiles').select('organization_id,full_name').eq('id', user.id).single();
-  if (error || !profile) throw new Error('Your active church profile could not be found.');
-  return { supabase, user, profile };
+  const [{ data: organizationId, error: contextError }, { data: profile }] = await Promise.all([
+    supabase.rpc('hccms_current_org_id'),
+    supabase.from('user_profiles').select('full_name').eq('id', user.id).maybeSingle(),
+  ]);
+  if (contextError || !organizationId) throw new Error('Your active organisation context could not be verified.');
+  // Do not use the legacy user_profiles.organization_id as a tenant selector.
+  return { supabase, user, profile: { organization_id: organizationId, full_name: profile?.full_name ?? '' } };
 }
 
 async function nextMemberNumber(supabase: any, organizationId: string) {

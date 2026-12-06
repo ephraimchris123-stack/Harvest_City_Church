@@ -1,65 +1,26 @@
 # Harvest City Church Management System (HCCMS)
 
-Phase 1 foundation: Next.js App Router + TypeScript + Tailwind CSS + Supabase PostgreSQL/Auth. This is a development foundation, not a production-certified complete church system.
+HCCMS is a multi-module church administration platform built with Next.js App Router, React, TypeScript, Tailwind CSS and Supabase/PostgreSQL. The current source includes member administration, attendance, departments, ministry workers, pastoral care, events, communications, finance/accounting, church intelligence, member portal, organisation/branch context switching and a controlled read-only AI assistant foundation.
 
-## Requirements
-- Node.js 20.9+ (Node 22 LTS recommended)
-- npm
-- A Supabase project (PostgreSQL + Auth)
+## Technology
+- Next.js 15 / React 19 / TypeScript
+- Tailwind CSS 4 and Lucide icons
+- Supabase Auth, PostgreSQL, Row Level Security and Storage
+- Vercel deployment target
+- Ghana cedi (GHS), Africa/Accra timezone
 
-## Local setup (Windows PowerShell)
-```powershell
-npm install
-Copy-Item .env.example .env.local
-# Fill in NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY
-npm run dev
-```
-Open http://localhost:3000.
+## Getting started
+1. Install Node.js 22 or later.
+2. Copy `.env.example` to `.env.local` and set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
+3. Run `npm ci`.
+4. Run `npm run dev` and open the local development URL.
+5. For a production build, run `npm run typecheck` and `npm run build`.
 
-## Database setup
-1. Open Supabase Dashboard → SQL Editor.
-2. Run `supabase/migrations/0001_core_foundation.sql`.
-3. Create the first user in Supabase Authentication → Users.
-4. Add the matching `public.user_profiles` row and assign `super_admin` in `public.user_role_assignments` (see migration comments).
-5. Sign in at `/login`.
+## Multi-organisation context
+The dashboard resolves active organisation membership server-side and uses `hccms_set_tenant_context` to switch organisation/branch context. Database RLS remains the security boundary. The selected context must never be treated as permission by itself. See `architecture/FINAL_TENANCY_MODEL.md`, `nextjs/IMPLEMENTATION_GUIDE.md` and `docs/IMPLEMENTATION_HANDOFF_2026-12-06.md`.
 
-Do not use the service-role key in the browser. Never expose it with a `NEXT_PUBLIC_` prefix. Do not add real pastoral, child, or financial data until the authorization policies have been independently tested.
+## AI assistant
+The AI endpoint is read-only and uses a fixed allowlist of aggregate operational queries. It does not have a service-role client or write tools. Apply `supabase/migrations/202612060001_controlled_ai_permission_gate.sql`, deliberately assign `ai.assistant.use` to an approved role, and configure `OPENAI_API_KEY` server-side before enabling access. No role receives AI permission automatically.
 
-## Important security note
-The initial migration establishes organization, branch, role, member, service, attendance, event, and audit foundations with RLS. Specialized pastoral-care and children's-ministry tables will be added in their own migrations with narrower permissions. Financial accounting will be implemented as a posted journal/ledger with approvals and reversals, not editable balance fields.
-
-## Current scope
-Implemented in this first foundation:
-- Responsive sign-in screen and session-aware routing.
-- Authenticated dashboard shell and navigation.
-- Live database queries for active members, branches, attendance check-ins and upcoming events.
-- Initial normalized PostgreSQL schema and branch-scoped RLS policies.
-
-Not yet implemented: member/branch CRUD screens, complete role administration UI, accounting workflows, SMS integration, report exports, pastoral-care and children's workflows, backups, and deployment. Do not treat these as complete until their phases are built and tested.
-
-### Bootstrap the first organization administrator
-After applying the migration and creating the first Auth user, replace the organization name, slug, branch details and email below, then run this once in the Supabase SQL Editor:
-
-```sql
-with org as (
-  insert into public.organizations (name, slug)
-  values ('Harvest City Church', 'harvest-city-church')
-  returning id
-), branch as (
-  insert into public.branches (organization_id, name, branch_code, is_headquarters)
-  select id, 'Headquarters', 'HCC-HQ', true from org
-  returning id
-), profile as (
-  insert into public.user_profiles (id, organization_id, full_name)
-  select u.id, org.id, 'System Administrator'
-  from auth.users u cross join org
-  where lower(u.email) = lower('ADMIN_EMAIL_HERE')
-  returning id
-)
-insert into public.user_role_assignments (user_id, role_id, branch_id)
-select profile.id, roles.id, null
-from profile cross join public.roles
-where roles.code = 'super_admin';
-```
-
-If this returns zero inserted rows, the email does not match an existing Supabase Auth user. Do not manually invent a UUID; create the Auth user first and use its actual email.
+## Deployment caution
+The uploaded source and live Supabase database may have different migration histories. Never rerun the original foundation migrations against an existing live project. Review the handoff and release gates before deployment. A successful Next.js build does not certify RLS, cross-organisation isolation, finance correctness or AI privacy.

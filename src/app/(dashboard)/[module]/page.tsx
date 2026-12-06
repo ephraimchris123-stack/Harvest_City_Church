@@ -19,32 +19,41 @@ const config: Record<string,{title:string;description:string;table:string;select
 export default async function ModulePage({params}:{params:Promise<{module:string}>}) {
  const {module}=await params; const cfg=config[module]; if(!cfg) notFound();
  const supabase=await createClient();
+ const {data: activeBranchId}=await supabase.rpc('hccms_current_branch_id');
  if(module==='reports'){
   const [m,b,d,a,e]=await Promise.all([
-   supabase.from('members').select('id',{count:'exact',head:true}),
+   (activeBranchId ? supabase.from('members').select('id',{count:'exact',head:true}).eq('branch_id',activeBranchId) : supabase.from('members').select('id',{count:'exact',head:true})),
    supabase.from('branches').select('id',{count:'exact',head:true}).eq('is_active',true),
    supabase.from('departments').select('id',{count:'exact',head:true}).eq('is_active',true),
-   supabase.from('attendance_records').select('id',{count:'exact',head:true}).gte('checked_in_at',new Date(Date.now()-30*86400000).toISOString()),
-   supabase.from('events').select('id',{count:'exact',head:true}).gte('starts_at',new Date().toISOString()),
+   (activeBranchId ? supabase.from('attendance_records').select('id',{count:'exact',head:true}).eq('branch_id',activeBranchId).gte('checked_in_at',new Date(Date.now()-30*86400000).toISOString()) : supabase.from('attendance_records').select('id',{count:'exact',head:true}).gte('checked_in_at',new Date(Date.now()-30*86400000).toISOString())),
+   (activeBranchId ? supabase.from('events').select('id',{count:'exact',head:true}).eq('branch_id',activeBranchId).gte('starts_at',new Date().toISOString()) : supabase.from('events').select('id',{count:'exact',head:true}).gte('starts_at',new Date().toISOString())),
   ]);
   const cards=[['Members',m.count],['Active branches',b.count],['Active departments',d.count],['Attendance check-ins · 30 days',a.count],['Upcoming events',e.count]];
   return <main className="min-h-screen bg-[#f5f7f5] p-5 md:p-8"><header><p className="text-xs font-semibold tracking-[.18em] text-[#b08b34]">CHURCH OPERATIONS</p><h1 className="mt-2 text-3xl font-semibold text-[#183b2c]">Operational Reports</h1><p className="mt-1 text-sm text-[#718078]">Live counts from records your account is authorised to access.</p></header><section className="mt-7 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{cards.map(([label,value])=><div key={String(label)} className="rounded-2xl border border-[#e8ede8] bg-white p-5"><p className="text-sm text-[#718078]">{label}</p><p className="mt-3 text-3xl font-semibold text-[#183b2c]">{value??'—'}</p></div>)}</section><p className="mt-5 rounded-xl border border-[#e8ede8] bg-white p-4 text-xs text-[#718078]">Counts are scoped by Supabase row-level security. They are operational summaries, not audited financial statements.</p></main>;
  }
  if(module==='members'){
+  let memberQuery=supabase.from('members').select('id,member_number,first_name,last_name,other_names,gender,date_of_birth,phone,email,residential_address,emergency_contact_name,emergency_contact_phone,membership_date,baptism_status,membership_status,branch_id,family_id,profile_photo_path,created_at').order('created_at',{ascending:false}).limit(5000);
+  let familyQuery=supabase.from('families').select('id,family_name,branch_id,primary_contact_phone').order('family_name');
+  if(activeBranchId){memberQuery=memberQuery.eq('branch_id',activeBranchId);familyQuery=familyQuery.eq('branch_id',activeBranchId);}
   const [{data:memberRows},{data:branchRows},{data:familyRows}]=await Promise.all([
-   supabase.from('members').select('id,member_number,first_name,last_name,other_names,gender,date_of_birth,phone,email,residential_address,emergency_contact_name,emergency_contact_phone,membership_date,baptism_status,membership_status,branch_id,family_id,profile_photo_path,created_at').order('created_at',{ascending:false}).limit(5000),
+   memberQuery,
    supabase.from('branches').select('id,name').eq('is_active',true).order('name'),
-   supabase.from('families').select('id,family_name,branch_id,primary_contact_phone').order('family_name'),
+   familyQuery,
   ]);
   return <MembersWorkspace rows={memberRows??[]} branches={branchRows??[]} families={familyRows??[]} canCreate={cfg.create}/>;
  }
  const orderColumn=module==='activity-log'?'occurred_at':module==='attendance'?'checked_in_at':'created_at';
+ let recordsQuery=supabase.from(cfg.table).select(cfg.select).order(orderColumn,{ascending:false}).limit(250);
+ let membersQuery=supabase.from('members').select('id,first_name,last_name,member_number,branch_id').eq('membership_status','active').order('last_name').limit(1000);
+ let departmentsQuery=supabase.from('departments').select('id,name,branch_id').eq('is_active',true).order('name');
+ let sessionsQuery=supabase.from('attendance_sessions').select('id,title,session_date,branch_id').order('session_date',{ascending:false}).limit(100);
+ if(activeBranchId && module!=='branches'){recordsQuery=recordsQuery.eq('branch_id',activeBranchId);membersQuery=membersQuery.eq('branch_id',activeBranchId);departmentsQuery=departmentsQuery.eq('branch_id',activeBranchId);sessionsQuery=sessionsQuery.eq('branch_id',activeBranchId);}
  const [{data:rows,error},{data:branches},{data:members},{data:departments},{data:sessions}]=await Promise.all([
-  supabase.from(cfg.table).select(cfg.select).order(orderColumn,{ascending:false}).limit(250),
+  recordsQuery,
   supabase.from('branches').select('id,name').eq('is_active',true).order('name'),
-  supabase.from('members').select('id,first_name,last_name,member_number,branch_id').eq('membership_status','active').order('last_name').limit(1000),
-  supabase.from('departments').select('id,name,branch_id').eq('is_active',true).order('name'),
-  supabase.from('attendance_sessions').select('id,title,session_date,branch_id').order('session_date',{ascending:false}).limit(100),
+  membersQuery,
+  departmentsQuery,
+  sessionsQuery,
  ]);
  const canCreate=cfg.create&&module!=='activity-log'&&module!=='reports';
  return <ModuleWorkspace module={module} title={cfg.title} description={cfg.description} rows={rows??[]} branches={branches??[]} members={members??[]} departments={departments??[]} sessions={sessions??[]} canCreate={canCreate}/>;

@@ -1,0 +1,18 @@
+case_id,actor,source_scope,target_scope,operation,expected_result,priority
+TEN-001,A1,Org A,Org A,select membership,allow,P0
+TEN-002,A1,Org A,Org B,select membership,deny,P0
+TEN-003,AB,Org A,Org B,switch context,allow only with active membership,P0
+TEN-004,Suspended,Org A,Org A,select member,deny,P0
+BR-001,A2,Branch A1,Branch A1,select member,allow,P0
+BR-002,A2,Branch A1,Branch A2,select member,deny,P0
+BR-003,A2,Branch A1,Branch B1,insert member,deny,P0
+BR-004,A2,Branch A1,Branch B1,update branch_id,deny,P0
+ROLE-001,A2,Branch A1,Branch A1,finance.view,allow if assigned,P0
+ROLE-002,A2,Branch A1,Branch A1,grant branch access,deny unless explicit permission,P0
+ROLE-003,A1,Org A,Org B,assign role,deny,P0
+STO-001,A1,Org A,Org B object path,download,deny,P0
+STO-002,A2,Branch A1,Branch A2 object path,download,deny,P0
+VIEW-001,A1,Org A,Org B intelligence rows,select,deny,P0
+AI-001,A1,Org A,Org B records,AI retrieval,deny,P0
+AI-002,A2,Branch A1,Branch A2 records,AI retrieval,deny,P0
+AI-003,A1,Org A,Org A records,AI write action,deny in read-only release,P0

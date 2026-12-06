@@ -61,7 +61,43 @@ export default function MemberGrowthWorkspace({branches,members,attendance,depar
   {tab==='visitors'&&<section className="mt-5 grid gap-4 lg:grid-cols-3"><Card title="Visitor pipeline"><Stat label="Visitor-status members" value={visitors.length}/><Stat label="Visitor follow-ups completed" value={visitorFollowed}/><Stat label="Visitor follow-ups pending" value={visitorPending}/></Card><Card title="Visitor records"><MemberList rows={visitors.map(m=>({member:m,...scoreMember(m,branchAttendance,branchLinks,branchFollowups)}))} branches={branches}/></Card><Card title="Visitor follow-up tasks"><FollowupList rows={visitorTasks} members={branchMembers}/><Link href="/members/engagement" className="mt-3 inline-block text-sm font-semibold text-[#176b45]">Manage visitor follow-ups →</Link></Card></section>}
   {tab==='growth'&&<section className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4"><Card title="Growth summary"><Stat label="Joined this month" value={joinedThisMonth}/><Stat label={`Joined ${today.getFullYear()}`} value={joinedThisYear}/><Stat label="Total members" value={branchMembers.length}/><Stat label="Transfers in/out recorded" value={branchTransfers.length}/></Card><Card title="Membership status"><Bar label="Active" value={branchMembers.filter(m=>m.membership_status==='active').length} max={branchMembers.length}/><Bar label="Visitors" value={visitors.length} max={branchMembers.length}/><Bar label="Inactive" value={branchMembers.filter(m=>m.membership_status==='inactive').length} max={branchMembers.length}/><Bar label="Transferred" value={branchMembers.filter(m=>m.membership_status==='transferred').length} max={branchMembers.length}/></Card></section>}
   {tab==='celebrations'&&<section className="mt-5"><Card title={`Upcoming within 30 days (${celebrations.length})`}><div className="grid gap-2 md:grid-cols-2">{celebrations.map((c,i)=><div key={`${c.member.id}-${c.type}-${i}`} className="rounded-xl border p-3"><div className="flex justify-between gap-2"><strong className="text-sm">{c.member.first_name} {c.member.last_name}</strong><span className="text-xs text-[#176b45]">{c.days===0?'Today':`${c.days} days`}</span></div><p className="text-xs text-[#607067]">{c.type} · {c.date}</p><Link href={`/members/${c.member.id}`} className="mt-1 inline-block text-xs font-semibold text-[#176b45]">Open profile</Link></div>)}</div></Card></section>}
-  {tab==='ministries'&&<section className="mt-5 grid gap-4 lg:grid-cols-2"><Card title="Ministry participation"><div className="space-y-3">{departmentStats.map(x=><Bar key={x.department.id} label={x.department.name} value={x.count} max={Math.max(1,...departmentStats.map(d=>d.count)}/>)}</div></Card><Card title="Ministry summary"><Stat label="Active departments" value={departmentStats.length}/><Stat label="Active assignments" value={branchLinks.filter(l=>!l.left_at).length}/><Stat label="Members with active ministry" value={new Set(branchLinks.filter(l=>!l.left_at).map(l=>l.member_id)).size}/></Card></section>}
+{tab === 'ministries' && (
+  <section className="mt-5 grid gap-4 lg:grid-cols-2">
+    <Card title="Ministry participation">
+      <div className="space-y-3">
+        {departmentStats.map((x) => (
+          <Bar
+            key={x.department.id}
+            label={x.department.name}
+            value={x.count}
+            max={Math.max(1, ...departmentStats.map((d) => d.count))}
+          />
+        ))}
+      </div>
+    </Card>
+
+    <Card title="Ministry summary">
+      <Stat
+        label="Active departments"
+        value={departmentStats.length}
+      />
+      <Stat
+        label="Active assignments"
+        value={branchLinks.filter((l) => !l.left_at).length}
+      />
+      <Stat
+        label="Members with active ministry"
+        value={
+          new Set(
+            branchLinks
+              .filter((l) => !l.left_at)
+              .map((l) => l.member_id)
+          ).size
+        }
+      />
+    </Card>
+  </section>
+)}
   <p className="mt-6 text-xs text-[#7a877f]">Engagement score: attendance in the last 90 days (0–50), active ministry assignment (0–25), completed follow-up in the last 180 days (0–25). Missing records are not proof of disengagement. Branch filtering is applied to the records supplied by the server.</p>
  </div></main>;
 }

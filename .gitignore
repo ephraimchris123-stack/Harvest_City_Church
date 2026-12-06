@@ -9,3 +9,25 @@ out
 
 # Source archives
 *.zip
+# Environment secrets
+.env
+.env.*
+!.env.example
+
+# Dependencies
+node_modules/
+
+# Next.js
+.next/
+out/
+
+# Build artifacts
+build/
+dist/
+*.tsbuildinfo
+
+# Deployment
+.netlify/
+
+# Debug logs
+npm-debug.log*
