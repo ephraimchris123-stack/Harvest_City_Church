@@ -44,14 +44,14 @@ export function InviteForm({
     startTransition(async () => {
       const result = await inviteChurchUser(formData);
 
-      if (result.error) {
+      if ('error' in result) {
         setMessageType('error');
         setMessage(result.error);
         return;
       }
 
       setMessageType('success');
-      setMessage('Invitation sent successfully.');
+      setMessage(result.success);
       form.reset();
       setSelectedRole('');
       setIsOpen(false);
