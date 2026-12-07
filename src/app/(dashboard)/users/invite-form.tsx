@@ -44,17 +44,21 @@ export function InviteForm({
     startTransition(async () => {
       const result = await inviteChurchUser(formData);
 
-      if ('error' in result) {
-        setMessageType('error');
-        setMessage(result.error);
+      if ('success' in result && typeof result.success === 'string') {
+        setMessageType('success');
+        setMessage(result.success);
+        form.reset();
+        setSelectedRole('');
+        setIsOpen(false);
         return;
       }
 
-      setMessageType('success');
-      setMessage(result.success);
-      form.reset();
-      setSelectedRole('');
-      setIsOpen(false);
+      setMessageType('error');
+      setMessage(
+        'error' in result && typeof result.error === 'string'
+          ? result.error
+          : 'The invitation could not be completed.'
+      );
     });
   }
 
